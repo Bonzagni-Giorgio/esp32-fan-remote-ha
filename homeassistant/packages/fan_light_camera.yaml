@@ -1,0 +1,226 @@
+# Home Assistant Package: Bedroom Ceiling Fan, Light & Presence
+# Load via homeassistant: packages: !include_dir_named packages
+
+sensor:
+  - platform: mqtt_room
+    device_id: !secret espresense_device_id
+    name: "Phone Presence"
+    state_topic: !secret espresense_state_topic
+    timeout: 10
+    away_timeout: 30
+    # Optional / planned second ESPresense device (e.g., Apple Watch):
+    # - platform: mqtt_room
+    #   device_id: !secret espresense_watch_device_id
+    #   name: "Watch Presence"
+    #   state_topic: !secret espresense_state_topic
+    #   timeout: 10
+    #   away_timeout: 30
+
+# Assumed-state helpers (required because the 433.92 MHz remote is one-way)
+input_boolean:
+  ventilatore_on:
+    name: "Ventilatore acceso (stato assunto)"
+  luce_on:
+    name: "Luce ventilatore accesa (stato assunto)"
+  luce_auto_bloccata:
+    name: "Blocco riaccensione automatica luce"
+
+input_number:
+  ventilatore_velocita:
+    name: "Velocità ventilatore"
+    min: 0
+    max: 5
+    step: 1
+  luce_livello:
+    name: "Livello luminosità luce"
+    min: 1
+    max: 17
+    step: 1
+  # Note: originally created from the Home Assistant UI; replace <MAX> and <STEP>
+  # with your room-specific bounds (e.g. max: 500, step: 1).
+  luce_soglia_accensione:
+    name: "Soglia accensione luce"
+    min: 0
+    max: "<MAX>"
+    step: "<STEP>"
+    mode: box
+    unit_of_measurement: "lx"
+
+template:
+  - fan:
+      - name: "Ventilatore"
+        unique_id: ventilatore_camera
+        speed_count: 5
+        state: "{{ is_state('input_boolean.ventilatore_on', 'on') }}"
+        percentage: >
+          {{ states('input_number.ventilatore_velocita') | int(0) * 20
+             if is_state('input_boolean.ventilatore_on', 'on') else 0 }}
+        turn_on:
+          - variables:
+              n: "{{ [states('input_number.ventilatore_velocita') | int(0), 1] | max }}"
+          - action: button.press
+            target:
+              entity_id: "button.hub_camera_velocita_{{ n }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.ventilatore_on
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.ventilatore_velocita
+            data:
+              value: "{{ n }}"
+        turn_off:
+          - action: button.press
+            target:
+              entity_id: button.hub_camera_fan_on_off
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.ventilatore_on
+        set_percentage:
+          - variables:
+              n: "{{ (percentage / 20) | round(0) | int }}"
+          - action: button.press
+            target:
+              entity_id: "button.hub_camera_velocita_{{ n }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.ventilatore_on
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.ventilatore_velocita
+            data:
+              value: "{{ n }}"
+
+  - binary_sensor:
+      - name: "Presenza camera"
+        unique_id: presenza_camera
+        device_class: occupancy
+        delay_off: "00:03:00"
+        # binary_sensor.hub_camera_presenza is for the planned LD2410C radar;
+        # sensor.phone_presence / sensor.watch_presence are ESPresense mqtt_room entities.
+        state: >
+          {{ is_state('binary_sensor.hub_camera_presenza', 'on')
+             or is_state('sensor.phone_presence', 'bedroom')
+             or is_state('sensor.watch_presence', 'bedroom') }}
+
+  - light:
+      - name: "Luce ventilatore"
+        unique_id: luce_ventilatore_camera
+        state: "{{ is_state('input_boolean.luce_on', 'on') }}"
+        level: "{{ ((states('input_number.luce_livello') | int(1)) / 17 * 255) | round(0) | int }}"
+        turn_on:
+          - if: "{{ is_state('input_boolean.luce_on', 'off') }}"
+            then:
+              - action: button.press
+                target:
+                  entity_id: button.hub_camera_luce_on_off
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.luce_on
+        turn_off:
+          - action: button.press
+            target:
+              entity_id: button.hub_camera_luce_on_off
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.luce_on
+        set_level:
+          # A brightness slider move calls set_level directly without turn_on.
+          - if: "{{ is_state('input_boolean.luce_on', 'off') }}"
+            then:
+              - action: button.press
+                target:
+                  entity_id: button.hub_camera_luce_on_off
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.luce_on
+              - delay:
+                  milliseconds: 500
+          - variables:
+              target: "{{ [[(brightness / 255 * 17) | round(0) | int, 1] | max, 17] | min }}"
+              current: "{{ states('input_number.luce_livello') | int(1) }}"
+          # ESPHome slug collision: button.hub_camera_luce = "Luce -",
+          # button.hub_camera_luce_2 = "Luce +".
+          - repeat:
+              count: "{{ (target - current) | abs }}"
+              sequence:
+                - action: button.press
+                  target:
+                    entity_id: "{{ 'button.hub_camera_luce_2' if target > current else 'button.hub_camera_luce' }}"
+                - delay:
+                    milliseconds: 400
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.luce_livello
+            data:
+              value: "{{ target }}"
+
+  - button:
+      - name: "Luce toggle"
+        unique_id: luce_toggle_camera
+        icon: mdi:lightbulb-on-outline
+        press:
+          - action: light.toggle
+            target:
+              entity_id: light.luce_ventilatore
+      - name: "Ventilatore toggle"
+        unique_id: ventilatore_toggle_camera
+        icon: mdi:fan
+        press:
+          - action: fan.toggle
+            target:
+              entity_id: fan.ventilatore
+      - name: "Luce più"
+        unique_id: luce_piu_camera
+        icon: mdi:plus
+        press:
+          - action: button.press
+            target:
+              entity_id: button.hub_camera_luce_2
+          - action: input_number.increment
+            target:
+              entity_id: input_number.luce_livello
+      - name: "Luce meno"
+        unique_id: luce_meno_camera
+        icon: mdi:minus
+        press:
+          - action: button.press
+            target:
+              entity_id: button.hub_camera_luce
+          - action: input_number.decrement
+            target:
+              entity_id: input_number.luce_livello
+      - name: "Ventola più"
+        unique_id: ventola_piu_camera
+        icon: mdi:plus
+        press:
+          - variables:
+              n: "{{ [(states('input_number.ventilatore_velocita') | int(0)) + 1, 5] | min }}"
+          - action: button.press
+            target:
+              entity_id: "button.hub_camera_velocita_{{ n }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.ventilatore_on
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.ventilatore_velocita
+            data:
+              value: "{{ n }}"
+      - name: "Ventola meno"
+        unique_id: ventola_meno_camera
+        icon: mdi:minus
+        press:
+          - variables:
+              n: "{{ [(states('input_number.ventilatore_velocita') | int(0)) - 1, 1] | max }}"
+          - action: button.press
+            target:
+              entity_id: "button.hub_camera_velocita_{{ n }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.ventilatore_on
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.ventilatore_velocita
+            data:
+              value: "{{ n }}"

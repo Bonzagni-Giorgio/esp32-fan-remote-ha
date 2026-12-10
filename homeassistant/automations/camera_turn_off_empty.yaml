@@ -1,0 +1,39 @@
+# Automation 2: Reset manual override lock and turn off active devices when room is empty.
+
+- id: camera_turn_off_empty
+  alias: "Camera - spegni tutto quando la stanza è vuota"
+  description: "Sblocca il flag manuale e spegne luci e ventilatore se accesi"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.presenza_camera
+      to: "off"
+      for: "00:00:10"
+  actions:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.luce_auto_bloccata
+    - if:
+        - condition: state
+          entity_id: light.luce_ventilatore
+          state: "on"
+      then:
+        - action: light.turn_off
+          target:
+            entity_id: light.luce_ventilatore
+    - if:
+        - condition: state
+          entity_id: light.scrivania
+          state: "on"
+      then:
+        - action: light.turn_off
+          target:
+            entity_id: light.scrivania
+    - if:
+        - condition: state
+          entity_id: fan.ventilatore
+          state: "on"
+      then:
+        - action: fan.turn_off
+          target:
+            entity_id: fan.ventilatore
+  mode: single

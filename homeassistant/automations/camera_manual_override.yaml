@@ -1,0 +1,22 @@
+# Automation 3: Latch manual override when a light is turned off while room is occupied.
+# Prevents the BH1750 lux drop from immediately re-triggering turn-on.
+
+- id: camera_manual_override_lock
+  alias: "Camera - non riaccendere se spengo io la luce"
+  description: "Se spengo una luce con la stanza occupata, l'automazione la lascia spenta finché non esco"
+  triggers:
+    - trigger: state
+      entity_id:
+        - light.luce_ventilatore
+        - light.scrivania
+      from: "on"
+      to: "off"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.presenza_camera
+      state: "on"
+  actions:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.luce_auto_bloccata
+  mode: single

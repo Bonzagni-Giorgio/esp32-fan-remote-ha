@@ -1,0 +1,52 @@
+# Automation 1: Turn on bedroom light when dark and occupied.
+# Night hours (23:00-07:00) route to the secondary desk lamp (light.scrivania).
+# Tuning tip: see docs/automations.md for adding `for: "00:00:15"` on presence.
+
+- id: camera_turn_on_dark_occupied
+  alias: "Camera - accendi luce se buio e c'è qualcuno"
+  description: "Accende la luce principale (o scrivania di notte) quando buio e stanza occupata"
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.hub_camera_luminosita
+      below: input_number.luce_soglia_accensione
+      for: "00:00:05"
+    - trigger: state
+      entity_id: binary_sensor.presenza_camera
+      to: "on"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.presenza_camera
+      state: "on"
+    - condition: state
+      entity_id: input_boolean.luce_auto_bloccata
+      state: "off"
+    - condition: numeric_state
+      entity_id: sensor.hub_camera_luminosita
+      below: input_number.luce_soglia_accensione
+  actions:
+    - choose:
+        - conditions:
+            - condition: time
+              after: "23:00:00"
+              before: "07:00:00"
+            - condition: state
+              entity_id: light.scrivania
+              state: "off"
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.scrivania
+        - conditions:
+            - condition: not
+              conditions:
+                - condition: time
+                  after: "23:00:00"
+                  before: "07:00:00"
+            - condition: state
+              entity_id: light.luce_ventilatore
+              state: "off"
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.luce_ventilatore
+  mode: single

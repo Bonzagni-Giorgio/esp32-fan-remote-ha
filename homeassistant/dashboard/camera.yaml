@@ -1,0 +1,130 @@
+# Home Assistant Lovelace Dashboard View (converted from UI JSON)
+views:
+  - path: default_view
+    title: Camera
+    type: masonry
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: heading
+            heading: Ventilatore camera
+            icon: mdi:fan
+          - type: horizontal-stack
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: tile
+                    entity: light.luce_ventilatore
+                    name: Luce
+                    vertical: true
+                    features:
+                      - type: light-brightness
+                  - type: horizontal-stack
+                    cards:
+                      - type: button
+                        entity: button.luce_meno
+                        icon: mdi:minus
+                        show_name: false
+                        show_state: false
+                        icon_height: 28px
+                        tap_action:
+                          action: perform-action
+                          perform_action: button.press
+                          target:
+                            entity_id: button.luce_meno
+                      - type: button
+                        entity: button.luce_piu
+                        icon: mdi:plus
+                        show_name: false
+                        show_state: false
+                        icon_height: 28px
+                        tap_action:
+                          action: perform-action
+                          perform_action: button.press
+                          target:
+                            entity_id: button.luce_piu
+              - type: vertical-stack
+                cards:
+                  - type: tile
+                    entity: fan.ventilatore
+                    name: Ventola
+                    vertical: true
+                    features:
+                      - type: fan-speed
+                  - type: horizontal-stack
+                    cards:
+                      - type: button
+                        entity: button.ventola_meno
+                        icon: mdi:minus
+                        show_name: false
+                        show_state: false
+                        icon_height: 28px
+                        tap_action:
+                          action: perform-action
+                          perform_action: button.press
+                          target:
+                            entity_id: button.ventola_meno
+                      - type: button
+                        entity: button.ventola_piu
+                        icon: mdi:plus
+                        show_name: false
+                        show_state: false
+                        icon_height: 28px
+                        tap_action:
+                          action: perform-action
+                          perform_action: button.press
+                          target:
+                            entity_id: button.ventola_piu
+          - type: heading
+            heading: Colore luce
+            icon: mdi:palette
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: tile
+                entity: button.hub_camera_luce_gialla
+                name: Gialla
+                icon: mdi:lightbulb
+                color: amber
+                vertical: true
+              - type: tile
+                entity: button.hub_camera_luce_bianca
+                name: Bianca
+                icon: mdi:lightbulb
+                color: grey
+                vertical: true
+              - type: tile
+                entity: button.hub_camera_luce_blu
+                name: Blu
+                icon: mdi:lightbulb
+                color: blue
+                vertical: true
+          - type: heading
+            heading: Timer spegnimento
+            icon: mdi:timer-outline
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: tile
+                entity: button.hub_camera_2h
+                name: 2 ore
+                icon: mdi:timer-outline
+                vertical: true
+              - type: tile
+                entity: button.hub_camera_4h
+                name: 4 ore
+                icon: mdi:timer-outline
+                vertical: true
+              - type: tile
+                entity: button.hub_camera_8h
+                name: 8 ore
+                icon: mdi:timer-outline
+                vertical: true
+      - type: entities
+        entities:
+          - sensor.phone_presence
+      - type: light
+        entity: light.scrivania
+        icon: mdi:desk-lamp
