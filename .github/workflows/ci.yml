@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validation tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install yamllint esphome pytest
+
+      - name: Run yamllint
+        run: yamllint .
+
+      - name: Validate ESPHome configuration
+        run: |
+          cat <<'EOF' > esphome/secrets.yaml
+          wifi_ssid: "CI_TEST_SSID"
+          wifi_password: "CI_TEST_PASSWORD"
+          static_ip: 192.0.2.50
+          gateway: 192.0.2.1
+          subnet: 255.255.255.0
+          EOF
+          trap 'rm -f esphome/secrets.yaml' EXIT
+          esphome config esphome/fan-remote.yaml
+
+      - name: Run tool tests
+        run: pytest -v tools

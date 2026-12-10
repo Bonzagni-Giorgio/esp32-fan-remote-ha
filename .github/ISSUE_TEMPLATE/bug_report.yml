@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a problem with firmware, Home Assistant config, or documentation
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Board & sensor setup
+      placeholder: "ESP32-WROOM-32D (HW-394), CC1101 433 MHz, BH1750"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant ESPHome logs or HA Automation Trace (redact secrets!)
+      description: Remove Wi-Fi passwords, IPs, MACs, and IRKs before pasting.
+      render: text

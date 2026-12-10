@@ -1,0 +1,24 @@
+# Python & local validation venv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# ESPHome secrets & build artifacts
+esphome/secrets.yaml
+esphome/.esphome/
+*.bin
+*.elf
+
+# Home Assistant secrets
+homeassistant/secrets.yaml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement, new remote code, or roadmap item
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the feature or remote model you would like to support.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add hardware notes, HA entity layout, or links.
